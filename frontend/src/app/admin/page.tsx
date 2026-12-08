@@ -331,7 +331,7 @@ export default function DashboardPage() {
 
       <div className="mb-8 grid grid-cols-1 gap-4 lg:grid-cols-[2fr_1fr]">
         <div
-          className="rounded-2xl border p-5"
+          className="min-w-0 rounded-2xl border p-5"
           style={{ background: "var(--surface)", borderColor: "var(--border)", boxShadow: "var(--shadow-md)" }}
         >
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
@@ -364,7 +364,7 @@ export default function DashboardPage() {
         </div>
 
         <div
-          className="rounded-2xl border p-5"
+          className="min-w-0 rounded-2xl border p-5"
           style={{ background: "var(--surface)", borderColor: "var(--border)", boxShadow: "var(--shadow-md)" }}
         >
           <h2 className="mb-4 text-[15px] font-semibold tracking-tight" style={{ color: "var(--text)" }}>

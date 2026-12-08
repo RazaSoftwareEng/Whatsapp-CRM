@@ -1,13 +1,16 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 export type ChartPoint = { label: string; value: number };
+
+const MIN_PX_PER_LABEL = 56; // enough room for a "Nov 14"-style label plus breathing space
 
 /** A small dependency-free line chart (no charting library) — real data only,
  * a hover shows the exact point's label + value. Axis labels are plain HTML
  * (not SVG <text>) so they stay a fixed, legible size however narrow the
- * card gets — SVG text would shrink/distort with the viewBox when squeezed. */
+ * card gets, and how many are shown adapts to the card's actual measured
+ * width so they never crowd or overlap. */
 export function SimpleLineChart({
   data,
   color = "var(--indigo)",
@@ -18,6 +21,20 @@ export function SimpleLineChart({
   height?: number;
 }) {
   const [hoverIndex, setHoverIndex] = useState<number | null>(null);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const [containerWidth, setContainerWidth] = useState(0);
+
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+    const observer = new ResizeObserver((entries) => {
+      const w = entries[0]?.contentRect.width;
+      if (w) setContainerWidth(w);
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
   const width = 600; // viewBox units — scales to container via CSS width 100%
   const padding = { top: 16, right: 12, bottom: 8, left: 12 };
   const innerWidth = width - padding.left - padding.right;
@@ -35,9 +52,10 @@ export function SimpleLineChart({
   const linePath = points.map((p, i) => `${i === 0 ? "M" : "L"}${p.x},${p.y}`).join(" ");
   const areaPath = `${linePath} L${points[points.length - 1]?.x ?? 0},${padding.top + innerHeight} L${points[0]?.x ?? 0},${padding.top + innerHeight} Z`;
 
-  // Cap at ~6 labels regardless of range so they never crowd/overlap even in
-  // a narrow card.
-  const labelEvery = Math.max(1, Math.ceil(data.length / 6));
+  // How many labels actually fit the card's measured width — falls back to a
+  // conservative 3 before the first real measurement comes in.
+  const maxLabels = containerWidth ? Math.max(2, Math.floor(containerWidth / MIN_PX_PER_LABEL)) : 3;
+  const labelEvery = Math.max(1, Math.ceil(data.length / maxLabels));
 
   if (data.length === 0) {
     return (
@@ -48,7 +66,7 @@ export function SimpleLineChart({
   }
 
   return (
-    <div>
+    <div ref={containerRef}>
       <div className="relative" style={{ height }}>
         <svg
           viewBox={`0 0 ${width} ${height}`}
@@ -107,8 +125,9 @@ export function SimpleLineChart({
       </div>
 
       {/* Axis labels — plain HTML, positioned by percentage, so they stay a
-          fixed real font-size no matter how narrow the chart gets. */}
-      <div className="relative mt-1 h-4">
+          fixed real font-size no matter how narrow the chart gets; clipped
+          so a stray edge label never forces the page to scroll sideways. */}
+      <div className="relative mt-1 h-4 overflow-hidden">
         {points.map((p, i) => {
           if (i % labelEvery !== 0) return null;
           // Keep the first/last labels fully inside the card instead of
