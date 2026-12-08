@@ -3,7 +3,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { LayoutDashboard, LogOut, Menu, MessageCircle, UserPlus, X } from "lucide-react";
+import { LayoutDashboard, LogOut, Menu, MessageCircle, PanelLeftClose, PanelLeftOpen, UserPlus, X } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { CopyGuard } from "@/components/CopyGuard";
 import { Logo } from "@/components/ui/Logo";
@@ -28,12 +28,23 @@ function TLLayoutInner({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const { requestNewChat } = useNewChatRequest();
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [desktopCollapsed, setDesktopCollapsed] = useState(
+    () => typeof window !== "undefined" && localStorage.getItem("tl-sidebar-collapsed") === "1"
+  );
 
   useEffect(() => {
     if (loading) return;
     if (!user) router.push("/login");
     else if (user.role !== "tl") router.push(user.role === "admin" ? "/admin" : "/agent");
   }, [loading, user, router]);
+
+  function toggleDesktopCollapsed() {
+    setDesktopCollapsed((prev) => {
+      const next = !prev;
+      localStorage.setItem("tl-sidebar-collapsed", next ? "1" : "0");
+      return next;
+    });
+  }
 
   if (loading || !user || user.role !== "tl") return null;
 
@@ -74,10 +85,21 @@ function TLLayoutInner({ children }: { children: ReactNode }) {
         />
       )}
 
+      {desktopCollapsed && (
+        <button
+          onClick={toggleDesktopCollapsed}
+          title="Show sidebar"
+          className="fixed left-3 top-4 z-30 hidden h-9 w-9 items-center justify-center rounded-lg border transition-colors hover:opacity-80 lg:flex"
+          style={{ background: "var(--surface)", borderColor: "var(--border)", color: "var(--text-muted)", boxShadow: "var(--shadow-sm)" }}
+        >
+          <PanelLeftOpen size={17} />
+        </button>
+      )}
+
       <aside
-        className={`fixed inset-y-0 left-0 z-50 flex h-screen w-64 shrink-0 flex-col overflow-y-auto border-r px-3 py-4 transition-transform duration-200 lg:sticky lg:top-0 lg:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-50 flex h-screen w-64 shrink-0 flex-col overflow-y-auto border-r px-3 py-4 transition-all duration-200 lg:sticky lg:top-0 lg:translate-x-0 ${
           sidebarOpen ? "translate-x-0" : "-translate-x-full"
-        }`}
+        } ${desktopCollapsed ? "lg:w-0 lg:overflow-hidden lg:border-r-0 lg:px-0 lg:opacity-0" : "lg:w-64 lg:opacity-100"}`}
         style={{ borderColor: "var(--border)", background: "var(--surface)" }}
       >
         <div className="mb-6 flex items-center justify-between px-2">
@@ -102,6 +124,14 @@ function TLLayoutInner({ children }: { children: ReactNode }) {
             aria-label="Close menu"
           >
             <X size={16} />
+          </button>
+          <button
+            onClick={toggleDesktopCollapsed}
+            className="hidden h-8 w-8 shrink-0 items-center justify-center rounded-lg transition-colors hover:opacity-70 lg:flex"
+            style={{ color: "var(--text-faint)" }}
+            title="Hide sidebar"
+          >
+            <PanelLeftClose size={16} />
           </button>
         </div>
 
