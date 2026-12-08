@@ -3,13 +3,17 @@
 import { useCallback, useMemo, useState } from "react";
 import Link from "next/link";
 import {
+  Activity,
+  AlertTriangle,
   ArrowRight,
   Bell,
   FileText,
+  GitBranch,
   Headset,
   Inbox,
   MessageCircle,
   MessagesSquare,
+  TrendingUp,
   Users,
   X,
   Zap,
@@ -257,18 +261,25 @@ export default function DashboardPage() {
           <div
             key={s.label}
             onClick={s.onClick}
-            className={`group relative overflow-hidden rounded-2xl border p-4 transition-all ${
-              s.onClick ? "cursor-pointer hover:-translate-y-0.5 hover:shadow-[var(--shadow-md)]" : ""
+            className={`group relative overflow-hidden rounded-2xl border p-4 pt-5 transition-all ${
+              s.onClick ? "cursor-pointer hover:-translate-y-0.5 hover:shadow-[var(--shadow-lg)]" : ""
             }`}
             style={{ background: "var(--surface)", borderColor: "var(--border)", boxShadow: "var(--shadow-md)" }}
           >
             <div
-              className="pointer-events-none absolute -right-6 -top-6 h-20 w-20 rounded-full opacity-0 blur-2xl transition-opacity group-hover:opacity-60"
+              className="absolute inset-x-0 top-0 h-1"
+              style={{ background: `linear-gradient(90deg, ${s.color}, ${s.strong})` }}
+            />
+            <div
+              className="pointer-events-none absolute -right-8 -top-8 h-24 w-24 rounded-full opacity-30 blur-2xl transition-opacity group-hover:opacity-70"
               style={{ background: s.soft }}
             />
             <div
               className="relative mb-3 flex h-10 w-10 items-center justify-center rounded-xl text-white"
-              style={{ background: `linear-gradient(135deg, ${s.color}, ${s.strong})`, boxShadow: "var(--shadow-sm)" }}
+              style={{
+                background: `linear-gradient(135deg, ${s.color}, ${s.strong})`,
+                boxShadow: `0 6px 16px -4px ${s.strong}`,
+              }}
             >
               <s.icon size={19} />
             </div>
@@ -335,13 +346,21 @@ export default function DashboardPage() {
           style={{ background: "var(--surface)", borderColor: "var(--border)", boxShadow: "var(--shadow-md)" }}
         >
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h2 className="text-[15px] font-semibold tracking-tight" style={{ color: "var(--text)" }}>
-                New leads over time
-              </h2>
-              <p className="text-xs" style={{ color: "var(--text-faint)" }}>
-                How many new contacts came in each day
-              </p>
+            <div className="flex items-center gap-2.5">
+              <div
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-white"
+                style={{ background: "linear-gradient(135deg, var(--indigo), var(--indigo-strong))", boxShadow: "var(--shadow-sm)" }}
+              >
+                <TrendingUp size={16} />
+              </div>
+              <div>
+                <h2 className="text-[15px] font-semibold tracking-tight" style={{ color: "var(--text)" }}>
+                  New leads over time
+                </h2>
+                <p className="text-xs" style={{ color: "var(--text-faint)" }}>
+                  How many new contacts came in each day
+                </p>
+              </div>
             </div>
             <div className="flex gap-1 rounded-full p-1" style={{ background: "var(--surface-2)" }}>
               {([7, 30, 90] as ChartRange[]).map((r) => (
@@ -367,9 +386,17 @@ export default function DashboardPage() {
           className="min-w-0 rounded-2xl border p-5"
           style={{ background: "var(--surface)", borderColor: "var(--border)", boxShadow: "var(--shadow-md)" }}
         >
-          <h2 className="mb-4 text-[15px] font-semibold tracking-tight" style={{ color: "var(--text)" }}>
-            Recent activity
-          </h2>
+          <div className="mb-4 flex items-center gap-2.5">
+            <div
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-white"
+              style={{ background: "linear-gradient(135deg, var(--teal-strong), var(--teal))", boxShadow: "var(--shadow-sm)" }}
+            >
+              <Activity size={16} />
+            </div>
+            <h2 className="text-[15px] font-semibold tracking-tight" style={{ color: "var(--text)" }}>
+              Recent activity
+            </h2>
+          </div>
           {recentMessages.length === 0 ? (
             <p className="py-6 text-center text-sm" style={{ color: "var(--text-faint)" }}>
               No messages yet.
@@ -408,9 +435,17 @@ export default function DashboardPage() {
         className="mb-8 rounded-2xl border p-5"
         style={{ background: "var(--surface)", borderColor: "var(--border)", boxShadow: "var(--shadow-md)" }}
       >
-        <h2 className="mb-4 text-[15px] font-semibold tracking-tight" style={{ color: "var(--text)" }}>
-          Chat pipeline
-        </h2>
+        <div className="mb-4 flex items-center gap-2.5">
+          <div
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-white"
+            style={{ background: "linear-gradient(135deg, var(--success), var(--success-strong))", boxShadow: "var(--shadow-sm)" }}
+          >
+            <GitBranch size={16} />
+          </div>
+          <h2 className="text-[15px] font-semibold tracking-tight" style={{ color: "var(--text)" }}>
+            Chat pipeline
+          </h2>
+        </div>
         <div className="mb-3 flex h-3 w-full overflow-hidden rounded-full" style={{ background: "var(--surface-2)" }}>
           {pipeline.map((stage) => (
             <div
@@ -435,9 +470,17 @@ export default function DashboardPage() {
         style={{ background: "var(--surface)", borderColor: "var(--border)", boxShadow: "var(--shadow-md)" }}
       >
         <div className="mb-4 flex items-center justify-between">
-          <h2 className="text-[15px] font-semibold tracking-tight" style={{ color: "var(--text)" }}>
-            Proposals
-          </h2>
+          <div className="flex items-center gap-2.5">
+            <div
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-white"
+              style={{ background: "linear-gradient(135deg, var(--indigo), var(--indigo-strong))", boxShadow: "var(--shadow-sm)" }}
+            >
+              <FileText size={16} />
+            </div>
+            <h2 className="text-[15px] font-semibold tracking-tight" style={{ color: "var(--text)" }}>
+              Proposals
+            </h2>
+          </div>
           <Link
             href="/admin/proposals"
             className="flex items-center gap-1 text-xs font-medium"
@@ -501,9 +544,17 @@ export default function DashboardPage() {
         className="mb-8 rounded-2xl border p-5"
         style={{ background: "var(--surface)", borderColor: "var(--border)", boxShadow: "var(--shadow-md)" }}
       >
-        <h2 className="mb-4 text-[15px] font-semibold tracking-tight" style={{ color: "var(--text)" }}>
-          Agent workload
-        </h2>
+        <div className="mb-4 flex items-center gap-2.5">
+          <div
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-white"
+            style={{ background: "linear-gradient(135deg, var(--success), var(--success-strong))", boxShadow: "var(--shadow-sm)" }}
+          >
+            <Headset size={16} />
+          </div>
+          <h2 className="text-[15px] font-semibold tracking-tight" style={{ color: "var(--text)" }}>
+            Agent workload
+          </h2>
+        </div>
         {workload.length === 0 ? (
           <p className="py-6 text-center text-sm" style={{ color: "var(--text-faint)" }}>
             No agents yet.
@@ -535,9 +586,17 @@ export default function DashboardPage() {
         style={{ background: "var(--surface)", borderColor: "var(--border)", boxShadow: "var(--shadow-md)" }}
       >
         <div className="mb-4 flex items-center justify-between">
-          <h2 className="text-[15px] font-semibold tracking-tight" style={{ color: "var(--text)" }}>
-            Needs attention
-          </h2>
+          <div className="flex items-center gap-2.5">
+            <div
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-white"
+              style={{ background: "linear-gradient(135deg, var(--warning), var(--warning-strong))", boxShadow: "var(--shadow-sm)" }}
+            >
+              <AlertTriangle size={16} />
+            </div>
+            <h2 className="text-[15px] font-semibold tracking-tight" style={{ color: "var(--text)" }}>
+              Needs attention
+            </h2>
+          </div>
           <Link
             href="/admin/leads"
             className="flex items-center gap-1 text-xs font-medium"
