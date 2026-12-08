@@ -88,12 +88,20 @@ export default function DashboardPage() {
   const failedMessages = messages.filter((m) => m.delivery_status === "failed");
 
   const stats = [
-    { label: "Total leads", value: chats.length, icon: Inbox, color: "var(--indigo)", soft: "var(--indigo-soft)" },
+    {
+      label: "Total leads",
+      value: chats.length,
+      icon: Inbox,
+      color: "var(--indigo)",
+      strong: "var(--indigo-strong)",
+      soft: "var(--indigo-soft)",
+    },
     {
       label: "Unassigned",
       value: unassigned.length,
       icon: MessagesSquare,
       color: "var(--warning)",
+      strong: "var(--warning-strong)",
       soft: "var(--warning-soft)",
     },
     {
@@ -101,15 +109,31 @@ export default function DashboardPage() {
       value: inProgress.length,
       icon: MessagesSquare,
       color: "var(--teal-strong)",
+      strong: "var(--teal)",
       soft: "var(--teal-soft)",
     },
-    { label: "Closed", value: closed.length, icon: MessageCircle, color: "var(--success)", soft: "var(--success-soft)" },
-    { label: "Agents", value: agents.length, icon: Users, color: "var(--success)", soft: "var(--success-soft)" },
+    {
+      label: "Closed",
+      value: closed.length,
+      icon: MessageCircle,
+      color: "var(--success)",
+      strong: "var(--success-strong)",
+      soft: "var(--success-soft)",
+    },
+    {
+      label: "Agents",
+      value: agents.length,
+      icon: Users,
+      color: "var(--success)",
+      strong: "var(--success-strong)",
+      soft: "var(--success-soft)",
+    },
     {
       label: "Failed messages",
       value: failedMessages.length,
       icon: MessagesSquare,
       color: "var(--danger)",
+      strong: "var(--danger-strong)",
       soft: "var(--danger-soft)",
       onClick: () => setShowFailedModal(true),
     },
@@ -147,20 +171,59 @@ export default function DashboardPage() {
   });
 
   const quickActions = [
-    { label: "View leads", desc: "See every inbound chat", href: "/admin/leads", icon: Inbox, color: "var(--indigo)", soft: "var(--indigo-soft)" },
-    { label: "View chats", desc: "Open the chat inbox", href: "/admin/chats", icon: MessageCircle, color: "var(--teal-strong)", soft: "var(--teal-soft)" },
-    { label: "Manage agents", desc: "Add or review agents", href: "/admin/agents", icon: Headset, color: "var(--success)", soft: "var(--success-soft)" },
-    { label: "View proposals", desc: "Check all proposals", href: "/admin/proposals", icon: FileText, color: "var(--orange)", soft: "var(--orange-soft)" },
+    {
+      label: "View leads",
+      desc: "See every inbound chat",
+      href: "/admin/leads",
+      icon: Inbox,
+      color: "var(--indigo)",
+      strong: "var(--indigo-strong)",
+    },
+    {
+      label: "View chats",
+      desc: "Open the chat inbox",
+      href: "/admin/chats",
+      icon: MessageCircle,
+      color: "var(--teal-strong)",
+      strong: "var(--teal)",
+    },
+    {
+      label: "Manage agents",
+      desc: "Add or review agents",
+      href: "/admin/agents",
+      icon: Headset,
+      color: "var(--success)",
+      strong: "var(--success-strong)",
+    },
+    {
+      label: "View proposals",
+      desc: "Check all proposals",
+      href: "/admin/proposals",
+      icon: FileText,
+      color: "var(--orange)",
+      strong: "var(--orange-strong)",
+    },
   ];
 
   return (
     <div>
-      <div className="mb-6 flex flex-wrap items-start justify-between gap-3">
-        <div className="border-l-4 pl-3" style={{ borderColor: "var(--indigo)" }}>
+      <div
+        className="relative mb-6 flex flex-wrap items-start justify-between gap-3 overflow-hidden rounded-2xl border p-5"
+        style={{
+          borderColor: "var(--border)",
+          background: "linear-gradient(135deg, var(--indigo-soft) 0%, var(--surface) 55%)",
+          boxShadow: "var(--shadow-sm)",
+        }}
+      >
+        <div
+          className="pointer-events-none absolute -right-12 -top-16 h-48 w-48 rounded-full opacity-50 blur-3xl"
+          style={{ background: "var(--indigo-soft)" }}
+        />
+        <div className="relative border-l-4 pl-3" style={{ borderColor: "var(--indigo)" }}>
           <p className="text-sm" style={{ color: "var(--text-muted)" }}>
             Welcome back,
           </p>
-          <h1 className="text-xl font-semibold" style={{ color: "var(--text)" }}>
+          <h1 className="text-2xl font-bold tracking-tight" style={{ color: "var(--text)" }}>
             {user?.username ?? "Admin"} 👋
           </h1>
           <p className="mt-0.5 text-sm" style={{ color: "var(--text-muted)" }}>
@@ -170,14 +233,14 @@ export default function DashboardPage() {
         <button
           onClick={() => setShowFailedModal(true)}
           title="Failed messages"
-          className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full border transition-colors hover:opacity-80"
-          style={{ background: "var(--surface)", borderColor: "var(--border)", color: "var(--text-muted)" }}
+          className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full border transition-all hover:-translate-y-0.5"
+          style={{ background: "var(--surface)", borderColor: "var(--border)", color: "var(--text-muted)", boxShadow: "var(--shadow-sm)" }}
         >
           <Bell size={17} />
           {failedMessages.length > 0 && (
             <span
               className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-semibold text-white"
-              style={{ background: "var(--danger)" }}
+              style={{ background: "linear-gradient(135deg, var(--danger), var(--danger-strong))" }}
             >
               {failedMessages.length}
             </span>
@@ -194,19 +257,25 @@ export default function DashboardPage() {
           <div
             key={s.label}
             onClick={s.onClick}
-            className={`relative overflow-hidden rounded-2xl border p-4 transition-colors ${s.onClick ? "cursor-pointer hover:bg-[var(--surface-2)]" : ""}`}
-            style={{ background: "var(--surface)", borderColor: "var(--border)", boxShadow: "var(--shadow-sm)" }}
+            className={`group relative overflow-hidden rounded-2xl border p-4 transition-all ${
+              s.onClick ? "cursor-pointer hover:-translate-y-0.5 hover:shadow-[var(--shadow-md)]" : ""
+            }`}
+            style={{ background: "var(--surface)", borderColor: "var(--border)", boxShadow: "var(--shadow-md)" }}
           >
             <div
-              className="mb-3 flex h-10 w-10 items-center justify-center rounded-xl"
-              style={{ background: s.soft, color: s.color }}
+              className="pointer-events-none absolute -right-6 -top-6 h-20 w-20 rounded-full opacity-0 blur-2xl transition-opacity group-hover:opacity-60"
+              style={{ background: s.soft }}
+            />
+            <div
+              className="relative mb-3 flex h-10 w-10 items-center justify-center rounded-xl text-white"
+              style={{ background: `linear-gradient(135deg, ${s.color}, ${s.strong})`, boxShadow: "var(--shadow-sm)" }}
             >
               <s.icon size={19} />
             </div>
-            <p className="text-2xl font-semibold tabular-nums" style={{ color: "var(--text)" }}>
+            <p className="relative text-[26px] font-bold leading-tight tracking-tight" style={{ color: "var(--text)" }}>
               {show(s.value)}
             </p>
-            <p className="text-xs" style={{ color: "var(--text-muted)" }}>
+            <p className="relative text-xs font-medium" style={{ color: "var(--text-muted)" }}>
               {s.label}
             </p>
           </div>
@@ -215,17 +284,17 @@ export default function DashboardPage() {
 
       <div
         className="mb-8 rounded-2xl border p-5"
-        style={{ background: "var(--surface)", borderColor: "var(--border)", boxShadow: "var(--shadow-sm)" }}
+        style={{ background: "var(--surface)", borderColor: "var(--border)", boxShadow: "var(--shadow-md)" }}
       >
-        <div className="mb-4 flex items-center gap-2">
+        <div className="mb-4 flex items-center gap-2.5">
           <div
-            className="flex h-9 w-9 items-center justify-center rounded-lg"
-            style={{ background: "var(--orange-soft)", color: "var(--orange)" }}
+            className="flex h-9 w-9 items-center justify-center rounded-lg text-white"
+            style={{ background: "linear-gradient(135deg, var(--orange), var(--orange-strong))", boxShadow: "var(--shadow-sm)" }}
           >
             <Zap size={16} />
           </div>
           <div>
-            <h2 className="text-sm font-semibold" style={{ color: "var(--text)" }}>
+            <h2 className="text-[15px] font-semibold tracking-tight" style={{ color: "var(--text)" }}>
               Quick actions
             </h2>
             <p className="text-xs" style={{ color: "var(--text-faint)" }}>
@@ -238,12 +307,12 @@ export default function DashboardPage() {
             <Link
               key={a.label}
               href={a.href}
-              className="flex items-center gap-2.5 rounded-xl border p-3 transition-colors hover:bg-[var(--surface-2)]"
+              className="group flex items-center gap-2.5 rounded-xl border p-3 transition-all hover:-translate-y-0.5"
               style={{ borderColor: "var(--border)" }}
             >
               <div
-                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg"
-                style={{ background: a.soft, color: a.color }}
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-white transition-transform group-hover:scale-105"
+                style={{ background: `linear-gradient(135deg, ${a.color}, ${a.strong})`, boxShadow: "var(--shadow-sm)" }}
               >
                 <a.icon size={16} />
               </div>
@@ -263,11 +332,11 @@ export default function DashboardPage() {
       <div className="mb-8 grid grid-cols-1 gap-4 lg:grid-cols-[2fr_1fr]">
         <div
           className="rounded-2xl border p-5"
-          style={{ background: "var(--surface)", borderColor: "var(--border)", boxShadow: "var(--shadow-sm)" }}
+          style={{ background: "var(--surface)", borderColor: "var(--border)", boxShadow: "var(--shadow-md)" }}
         >
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h2 className="text-sm font-semibold" style={{ color: "var(--text)" }}>
+              <h2 className="text-[15px] font-semibold tracking-tight" style={{ color: "var(--text)" }}>
                 New leads over time
               </h2>
               <p className="text-xs" style={{ color: "var(--text-faint)" }}>
@@ -296,9 +365,9 @@ export default function DashboardPage() {
 
         <div
           className="rounded-2xl border p-5"
-          style={{ background: "var(--surface)", borderColor: "var(--border)", boxShadow: "var(--shadow-sm)" }}
+          style={{ background: "var(--surface)", borderColor: "var(--border)", boxShadow: "var(--shadow-md)" }}
         >
-          <h2 className="mb-4 text-sm font-semibold" style={{ color: "var(--text)" }}>
+          <h2 className="mb-4 text-[15px] font-semibold tracking-tight" style={{ color: "var(--text)" }}>
             Recent activity
           </h2>
           {recentMessages.length === 0 ? (
@@ -337,9 +406,9 @@ export default function DashboardPage() {
 
       <div
         className="mb-8 rounded-2xl border p-5"
-        style={{ background: "var(--surface)", borderColor: "var(--border)", boxShadow: "var(--shadow-sm)" }}
+        style={{ background: "var(--surface)", borderColor: "var(--border)", boxShadow: "var(--shadow-md)" }}
       >
-        <h2 className="mb-4 text-sm font-semibold" style={{ color: "var(--text)" }}>
+        <h2 className="mb-4 text-[15px] font-semibold tracking-tight" style={{ color: "var(--text)" }}>
           Chat pipeline
         </h2>
         <div className="mb-3 flex h-3 w-full overflow-hidden rounded-full" style={{ background: "var(--surface-2)" }}>
@@ -363,10 +432,10 @@ export default function DashboardPage() {
 
       <div
         className="mb-8 rounded-2xl border p-5"
-        style={{ background: "var(--surface)", borderColor: "var(--border)", boxShadow: "var(--shadow-sm)" }}
+        style={{ background: "var(--surface)", borderColor: "var(--border)", boxShadow: "var(--shadow-md)" }}
       >
         <div className="mb-4 flex items-center justify-between">
-          <h2 className="text-sm font-semibold" style={{ color: "var(--text)" }}>
+          <h2 className="text-[15px] font-semibold tracking-tight" style={{ color: "var(--text)" }}>
             Proposals
           </h2>
           <Link
@@ -430,9 +499,9 @@ export default function DashboardPage() {
 
       <div
         className="mb-8 rounded-2xl border p-5"
-        style={{ background: "var(--surface)", borderColor: "var(--border)", boxShadow: "var(--shadow-sm)" }}
+        style={{ background: "var(--surface)", borderColor: "var(--border)", boxShadow: "var(--shadow-md)" }}
       >
-        <h2 className="mb-4 text-sm font-semibold" style={{ color: "var(--text)" }}>
+        <h2 className="mb-4 text-[15px] font-semibold tracking-tight" style={{ color: "var(--text)" }}>
           Agent workload
         </h2>
         {workload.length === 0 ? (
@@ -463,10 +532,10 @@ export default function DashboardPage() {
 
       <div
         className="rounded-2xl border p-5"
-        style={{ background: "var(--surface)", borderColor: "var(--border)", boxShadow: "var(--shadow-sm)" }}
+        style={{ background: "var(--surface)", borderColor: "var(--border)", boxShadow: "var(--shadow-md)" }}
       >
         <div className="mb-4 flex items-center justify-between">
-          <h2 className="text-sm font-semibold" style={{ color: "var(--text)" }}>
+          <h2 className="text-[15px] font-semibold tracking-tight" style={{ color: "var(--text)" }}>
             Needs attention
           </h2>
           <Link
