@@ -153,7 +153,15 @@ function AdminChatsPageInner() {
         }}
       >
         <div className="flex w-80 shrink-0 flex-col border-r" style={{ borderColor: "var(--border)" }}>
-          <ChatListControls search={search} onSearchChange={setSearch} tab={tab} onTabChange={setTab} counts={counts} />
+          <ChatListControls
+            search={search}
+            onSearchChange={setSearch}
+            tab={tab}
+            onTabChange={setTab}
+            counts={counts}
+            accent="var(--whatsapp)"
+            accentStrong="var(--whatsapp-strong)"
+          />
           <div className="flex-1 overflow-y-auto">
             {filteredChats.length === 0 && (
               <p className="px-4 py-8 text-center text-sm" style={{ color: "var(--text-faint)" }}>
@@ -277,8 +285,8 @@ function AdminChatsPageInner() {
                 <button
                   type="submit"
                   disabled={sending || !draft.trim()}
-                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-white transition-opacity hover:opacity-90 disabled:opacity-40"
-                  style={{ background: "var(--teal-strong)" }}
+                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-white transition-all hover:-translate-y-0.5 hover:shadow-[var(--shadow-md)] disabled:translate-y-0 disabled:opacity-40 disabled:shadow-none"
+                  style={{ background: "linear-gradient(135deg, var(--whatsapp), var(--whatsapp-strong))" }}
                 >
                   <Send size={16} />
                 </button>

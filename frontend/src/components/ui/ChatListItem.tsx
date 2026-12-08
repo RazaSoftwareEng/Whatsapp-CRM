@@ -27,9 +27,10 @@ export function ChatListItem({
   return (
     <button
       onClick={onClick}
-      className="flex w-full items-start gap-2.5 px-3 py-2.5 text-left transition-colors"
+      className="relative flex w-full items-start gap-2.5 py-2.5 pl-3 pr-3 text-left transition-colors hover:bg-[var(--surface-2)]"
       style={{ background: isActive ? activeBg : "transparent" }}
     >
+      {isActive && <span className="absolute inset-y-1 left-0 w-1 rounded-r-full" style={{ background: accent }} />}
       <Avatar name={name} size={38} />
       <div className="min-w-0 flex-1">
         <div className="flex items-center justify-between gap-2">

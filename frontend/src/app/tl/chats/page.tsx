@@ -153,6 +153,7 @@ export default function TLChatsPage() {
             onTabChange={setTab}
             counts={counts}
             accent="var(--teal-strong)"
+            accentStrong="var(--teal)"
           />
           <NewContactForm
             openSignal={requestId}

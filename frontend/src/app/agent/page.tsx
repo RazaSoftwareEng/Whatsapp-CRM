@@ -160,6 +160,7 @@ export default function AgentPage() {
           onTabChange={setTab}
           counts={counts}
           accent="var(--teal-strong)"
+          accentStrong="var(--teal)"
         />
 
         <p className="px-4 pb-1 pt-2 text-[11px]" style={{ color: "var(--text-faint)" }}>
