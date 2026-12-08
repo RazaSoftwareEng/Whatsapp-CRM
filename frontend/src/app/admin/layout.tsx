@@ -113,10 +113,14 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
                 key={item.href}
                 href={item.href}
                 onClick={() => setSidebarOpen(false)}
-                className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors"
+                className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition-all"
                 style={
                   isActive
-                    ? { background: "var(--indigo-soft)", color: "var(--indigo)" }
+                    ? {
+                        background: "linear-gradient(135deg, var(--indigo), var(--indigo-strong))",
+                        color: "white",
+                        boxShadow: "var(--shadow-sm)",
+                      }
                     : { color: "var(--text-muted)" }
                 }
               >
@@ -130,8 +134,8 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
         <div className="flex items-center gap-3 rounded-lg px-2 py-2" style={{ borderTop: "1px solid var(--border)" }}>
           <div className="relative shrink-0">
             <div
-              className="flex h-8 w-8 items-center justify-center rounded-full text-xs font-semibold"
-              style={{ background: "var(--indigo-soft)", color: "var(--indigo)" }}
+              className="flex h-8 w-8 items-center justify-center rounded-full text-xs font-semibold text-white"
+              style={{ background: "linear-gradient(135deg, var(--indigo), var(--indigo-strong))" }}
             >
               {user.username.slice(0, 1).toUpperCase()}
             </div>

@@ -98,10 +98,14 @@ export default function ManagerLayout({ children }: { children: ReactNode }) {
                 key={item.href}
                 href={item.href}
                 onClick={() => setSidebarOpen(false)}
-                className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors"
+                className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition-all"
                 style={
                   isActive
-                    ? { background: "var(--orange-soft)", color: "var(--orange)" }
+                    ? {
+                        background: "linear-gradient(135deg, var(--orange), var(--orange-strong))",
+                        color: "white",
+                        boxShadow: "var(--shadow-sm)",
+                      }
                     : { color: "var(--text-muted)" }
                 }
               >
@@ -113,15 +117,25 @@ export default function ManagerLayout({ children }: { children: ReactNode }) {
         </nav>
 
         <div className="flex items-center gap-3 rounded-lg px-2 py-2" style={{ borderTop: "1px solid var(--border)" }}>
-          <div
-            className="flex h-8 w-8 items-center justify-center rounded-full text-xs font-semibold"
-            style={{ background: "var(--orange-soft)", color: "var(--orange)" }}
-          >
-            {user.username.slice(0, 1).toUpperCase()}
+          <div className="relative shrink-0">
+            <div
+              className="flex h-8 w-8 items-center justify-center rounded-full text-xs font-semibold text-white"
+              style={{ background: "linear-gradient(135deg, var(--orange), var(--orange-strong))" }}
+            >
+              {user.username.slice(0, 1).toUpperCase()}
+            </div>
+            <span
+              className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2"
+              style={{ background: "var(--success)", borderColor: "var(--surface)" }}
+              title="Online"
+            />
           </div>
           <div className="min-w-0 flex-1">
             <p className="truncate text-xs font-medium" style={{ color: "var(--text)" }}>
               {user.username}
+            </p>
+            <p className="truncate text-[10px]" style={{ color: "var(--text-faint)" }}>
+              Manager
             </p>
           </div>
           <button

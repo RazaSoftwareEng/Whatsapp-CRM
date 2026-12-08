@@ -3,12 +3,14 @@
 import { useCallback, useState } from "react";
 import Link from "next/link";
 import {
+  Activity,
   ArrowRight,
   CalendarDays,
   CheckCircle2,
   Clock,
   FileText,
   MessageCircle,
+  MessagesSquare,
   RefreshCw,
   Radio,
   XCircle,
@@ -49,12 +51,20 @@ export default function ManagerDashboardPage() {
   const show = (value: number) => (loadState === "loading" ? <StatSkeleton /> : loadState === "error" ? "—" : value);
 
   const cards = [
-    { label: "Total proposals", value: stats.total, icon: FileText, color: "var(--indigo)", soft: "var(--indigo-soft)" },
+    {
+      label: "Total proposals",
+      value: stats.total,
+      icon: FileText,
+      color: "var(--indigo)",
+      strong: "var(--indigo-strong)",
+      soft: "var(--indigo-soft)",
+    },
     {
       label: "Pending review",
       value: stats.pending_review,
       icon: Clock,
       color: "var(--warning)",
+      strong: "var(--warning-strong)",
       soft: "var(--warning-soft)",
     },
     {
@@ -62,14 +72,23 @@ export default function ManagerDashboardPage() {
       value: stats.approved,
       icon: CheckCircle2,
       color: "var(--success)",
+      strong: "var(--success-strong)",
       soft: "var(--success-soft)",
     },
-    { label: "Rejected", value: stats.rejected, icon: XCircle, color: "var(--danger)", soft: "var(--danger-soft)" },
+    {
+      label: "Rejected",
+      value: stats.rejected,
+      icon: XCircle,
+      color: "var(--danger)",
+      strong: "var(--danger-strong)",
+      soft: "var(--danger-soft)",
+    },
     {
       label: "Changes requested",
       value: stats.changes_requested,
       icon: RefreshCw,
       color: "var(--orange)",
+      strong: "var(--orange-strong)",
       soft: "var(--orange-soft)",
     },
     {
@@ -77,18 +96,34 @@ export default function ManagerDashboardPage() {
       value: stats.today,
       icon: CalendarDays,
       color: "var(--teal-strong)",
+      strong: "var(--teal)",
       soft: "var(--teal-soft)",
     },
   ];
 
   const chatCards = [
-    { label: "Total chats", value: chatStats.total, icon: MessageCircle, color: "var(--indigo)", soft: "var(--indigo-soft)" },
-    { label: "Active chats", value: chatStats.active, icon: Radio, color: "var(--warning)", soft: "var(--warning-soft)" },
+    {
+      label: "Total chats",
+      value: chatStats.total,
+      icon: MessageCircle,
+      color: "var(--indigo)",
+      strong: "var(--indigo-strong)",
+      soft: "var(--indigo-soft)",
+    },
+    {
+      label: "Active chats",
+      value: chatStats.active,
+      icon: Radio,
+      color: "var(--warning)",
+      strong: "var(--warning-strong)",
+      soft: "var(--warning-soft)",
+    },
     {
       label: "Closed chats",
       value: chatStats.closed,
       icon: CheckCircle2,
       color: "var(--success)",
+      strong: "var(--success-strong)",
       soft: "var(--success-soft)",
     },
     {
@@ -96,18 +131,34 @@ export default function ManagerDashboardPage() {
       value: chatStats.today,
       icon: CalendarDays,
       color: "var(--teal-strong)",
+      strong: "var(--teal)",
       soft: "var(--teal-soft)",
     },
   ];
 
   return (
     <div>
-      <h1 className="mb-1 text-xl font-semibold" style={{ color: "var(--text)" }}>
-        Manager Dashboard
-      </h1>
-      <p className="mb-6 text-sm" style={{ color: "var(--text-muted)" }}>
-        Track the proposals you have sent out for review.
-      </p>
+      <div
+        className="relative mb-6 overflow-hidden rounded-2xl border p-5"
+        style={{
+          borderColor: "var(--border)",
+          background: "linear-gradient(135deg, var(--orange-soft) 0%, var(--surface) 55%)",
+          boxShadow: "var(--shadow-sm)",
+        }}
+      >
+        <div
+          className="pointer-events-none absolute -right-12 -top-16 h-48 w-48 rounded-full opacity-50 blur-3xl"
+          style={{ background: "var(--orange-soft)" }}
+        />
+        <div className="relative border-l-4 pl-3" style={{ borderColor: "var(--orange)" }}>
+          <h1 className="text-2xl font-bold tracking-tight" style={{ color: "var(--text)" }}>
+            Manager Dashboard
+          </h1>
+          <p className="mt-0.5 text-sm" style={{ color: "var(--text-muted)" }}>
+            Track the proposals you have sent out for review.
+          </p>
+        </div>
+      </div>
 
       {loadState === "error" && <LoadErrorBanner onRetry={retry} />}
 
@@ -117,45 +168,75 @@ export default function ManagerDashboardPage() {
         {cards.map((s) => (
           <div
             key={s.label}
-            className="rounded-2xl border p-4"
-            style={{ background: "var(--surface)", borderColor: "var(--border)", boxShadow: "var(--shadow-sm)" }}
+            className="group relative overflow-hidden rounded-2xl border p-4 pt-5"
+            style={{ background: "var(--surface)", borderColor: "var(--border)", boxShadow: "var(--shadow-md)" }}
           >
             <div
-              className="mb-3 flex h-9 w-9 items-center justify-center rounded-lg"
-              style={{ background: s.soft, color: s.color }}
+              className="absolute inset-x-0 top-0 h-1"
+              style={{ background: `linear-gradient(90deg, ${s.color}, ${s.strong})` }}
+            />
+            <div
+              className="pointer-events-none absolute -right-8 -top-8 h-24 w-24 rounded-full opacity-30 blur-2xl transition-opacity group-hover:opacity-70"
+              style={{ background: s.soft }}
+            />
+            <div
+              className="relative mb-3 flex h-10 w-10 items-center justify-center rounded-xl text-white"
+              style={{
+                background: `linear-gradient(135deg, ${s.color}, ${s.strong})`,
+                boxShadow: `0 6px 16px -4px ${s.strong}`,
+              }}
             >
-              <s.icon size={18} />
+              <s.icon size={19} />
             </div>
-            <p className="text-2xl font-semibold tabular-nums" style={{ color: "var(--text)" }}>
+            <p className="relative text-[26px] font-bold leading-tight tracking-tight" style={{ color: "var(--text)" }}>
               {show(s.value)}
             </p>
-            <p className="text-xs" style={{ color: "var(--text-muted)" }}>
+            <p className="relative text-xs font-medium" style={{ color: "var(--text-muted)" }}>
               {s.label}
             </p>
           </div>
         ))}
       </div>
 
-      <h2 className="mb-3 text-sm font-semibold" style={{ color: "var(--text)" }}>
-        Chats
-      </h2>
+      <div className="mb-3 flex items-center gap-2.5">
+        <div
+          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-white"
+          style={{ background: "linear-gradient(135deg, var(--teal-strong), var(--teal))", boxShadow: "var(--shadow-sm)" }}
+        >
+          <MessagesSquare size={16} />
+        </div>
+        <h2 className="text-[15px] font-semibold tracking-tight" style={{ color: "var(--text)" }}>
+          Chats
+        </h2>
+      </div>
       <div className="mb-8 grid grid-cols-2 gap-4 lg:grid-cols-4">
         {chatCards.map((s) => (
           <div
             key={s.label}
-            className="rounded-2xl border p-4"
-            style={{ background: "var(--surface)", borderColor: "var(--border)", boxShadow: "var(--shadow-sm)" }}
+            className="group relative overflow-hidden rounded-2xl border p-4 pt-5"
+            style={{ background: "var(--surface)", borderColor: "var(--border)", boxShadow: "var(--shadow-md)" }}
           >
             <div
-              className="mb-3 flex h-9 w-9 items-center justify-center rounded-lg"
-              style={{ background: s.soft, color: s.color }}
+              className="absolute inset-x-0 top-0 h-1"
+              style={{ background: `linear-gradient(90deg, ${s.color}, ${s.strong})` }}
+            />
+            <div
+              className="pointer-events-none absolute -right-8 -top-8 h-24 w-24 rounded-full opacity-30 blur-2xl transition-opacity group-hover:opacity-70"
+              style={{ background: s.soft }}
+            />
+            <div
+              className="relative mb-3 flex h-10 w-10 items-center justify-center rounded-xl text-white"
+              style={{
+                background: `linear-gradient(135deg, ${s.color}, ${s.strong})`,
+                boxShadow: `0 6px 16px -4px ${s.strong}`,
+              }}
             >
-              <s.icon size={18} />
+              <s.icon size={19} />
             </div>
-            <p className="text-2xl font-semibold tabular-nums" style={{ color: "var(--text)" }}>
+            <p className="relative text-[26px] font-bold leading-tight tracking-tight" style={{ color: "var(--text)" }}>
               {show(s.value)}
             </p>
-            <p className="text-xs" style={{ color: "var(--text-muted)" }}>
+            <p className="relative text-xs font-medium" style={{ color: "var(--text-muted)" }}>
               {s.label}
             </p>
           </div>
@@ -164,12 +245,20 @@ export default function ManagerDashboardPage() {
 
       <div
         className="rounded-2xl border p-5"
-        style={{ background: "var(--surface)", borderColor: "var(--border)", boxShadow: "var(--shadow-sm)" }}
+        style={{ background: "var(--surface)", borderColor: "var(--border)", boxShadow: "var(--shadow-md)" }}
       >
         <div className="mb-4 flex items-center justify-between">
-          <h2 className="text-sm font-semibold" style={{ color: "var(--text)" }}>
-            Recent activity
-          </h2>
+          <div className="flex items-center gap-2.5">
+            <div
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-white"
+              style={{ background: "linear-gradient(135deg, var(--orange), var(--orange-strong))", boxShadow: "var(--shadow-sm)" }}
+            >
+              <Activity size={16} />
+            </div>
+            <h2 className="text-[15px] font-semibold tracking-tight" style={{ color: "var(--text)" }}>
+              Recent activity
+            </h2>
+          </div>
           <Link
             href="/manager/proposals"
             className="flex items-center gap-1 text-xs font-medium"
