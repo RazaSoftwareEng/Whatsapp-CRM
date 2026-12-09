@@ -18,13 +18,27 @@ class Lead(models.Model):
     name = models.CharField(max_length=150, blank=True)
     company_name = models.CharField(max_length=150, blank=True)
     email = models.EmailField(blank=True)
-    phone_number = models.CharField(max_length=20, unique=True)
+    phone_number = models.CharField(max_length=20)
     source = models.CharField(max_length=100, blank=True)
     client_status = models.CharField(
         max_length=20, choices=ClientStatus.choices, default=ClientStatus.FIRST_TIME
     )
+    whatsapp_number = models.ForeignKey(
+        "accounts.WhatsAppNumber",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="leads",
+        help_text="Which of our WhatsApp numbers this contact messaged — the same phone number "
+        "messaging two different business numbers creates two separate leads.",
+    )
     tags = models.ManyToManyField(Tag, blank=True, related_name="leads")
     created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["phone_number", "whatsapp_number"], name="unique_phone_per_whatsapp_number"),
+        ]
 
     def __str__(self):
         return self.name or self.phone_number

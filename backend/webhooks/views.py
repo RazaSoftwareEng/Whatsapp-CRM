@@ -9,6 +9,7 @@ from rest_framework import permissions
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from accounts.models import WhatsAppNumber
 from leads.media_utils import guess_media_extension
 from leads.models import Chat, Lead, Message
 from leads.services import download_whatsapp_media
@@ -46,14 +47,16 @@ class WhatsAppWebhookView(APIView):
 
     def _handle_messages(self, value):
         contacts = {c["wa_id"]: c.get("profile", {}).get("name", "") for c in value.get("contacts", [])}
+        whatsapp_number = self._resolve_whatsapp_number(value)
         for msg in value.get("messages", []):
             wa_id = msg["from"]
             lead, _ = Lead.objects.get_or_create(
                 phone_number=wa_id,
+                whatsapp_number=whatsapp_number,
                 defaults={"name": contacts.get(wa_id, ""), "source": "whatsapp"},
             )
             chat, _ = Chat.objects.get_or_create(lead=lead)
-            body, media_url = self._extract_content(msg)
+            body, media_url = self._extract_content(msg, whatsapp_number)
             Message.objects.create(
                 chat=chat,
                 direction=Message.Direction.IN,
@@ -65,7 +68,15 @@ class WhatsAppWebhookView(APIView):
             chat.last_message_at = timezone.now()
             chat.save(update_fields=["last_message_at"])
 
-    def _extract_content(self, msg) -> tuple[str, str]:
+    def _resolve_whatsapp_number(self, value):
+        phone_number_id = value.get("metadata", {}).get("phone_number_id")
+        if phone_number_id:
+            number = WhatsAppNumber.objects.filter(phone_number_id=phone_number_id).first()
+            if number:
+                return number
+        return WhatsAppNumber.objects.filter(is_default=True).first()
+
+    def _extract_content(self, msg, whatsapp_number) -> tuple[str, str]:
         """Turn one inbound Cloud API message into (body text, media URL).
 
         Text messages just pass the body through. Media messages (image,
@@ -86,7 +97,7 @@ class WhatsAppWebhookView(APIView):
             label = f"[{MEDIA_TYPE_LABELS[msg_type]}]"
             body = payload.get("caption") or label
             media_id = payload.get("id")
-            media_url = self._store_media(media_id) if media_id else ""
+            media_url = self._store_media(media_id, whatsapp_number) if media_id else ""
             return body, media_url
 
         if msg_type == "location":
@@ -107,8 +118,8 @@ class WhatsAppWebhookView(APIView):
 
         return f"[Unsupported message: {msg_type}]", ""
 
-    def _store_media(self, media_id: str) -> str:
-        result = download_whatsapp_media(media_id)
+    def _store_media(self, media_id: str, whatsapp_number) -> str:
+        result = download_whatsapp_media(media_id, whatsapp_number)
         if not result:
             return ""
         content, mime_type = result

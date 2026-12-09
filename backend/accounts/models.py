@@ -7,6 +7,34 @@ from django.db import models
 from django.utils import timezone
 
 
+class WhatsAppNumber(models.Model):
+    """One WhatsApp Business phone number connected to the CRM. Lets several
+    teams share one system, each messaging from (and only seeing) their own
+    number — see Lead.whatsapp_number and User.whatsapp_number."""
+
+    name = models.CharField(max_length=100)
+    phone_number_id = models.CharField(max_length=50, unique=True)
+    display_phone_number = models.CharField(max_length=30, blank=True)
+    access_token = models.TextField(
+        blank=True, help_text="Leave blank to reuse the shared WHATSAPP_TOKEN from settings/.env."
+    )
+    is_default = models.BooleanField(
+        default=False,
+        help_text="Used for admin-started chats and any inbound message Meta doesn't tag with a known phone_number_id.",
+    )
+    is_active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["name"]
+
+    def __str__(self):
+        return f"{self.name} ({self.display_phone_number or self.phone_number_id})"
+
+    def get_token(self) -> str:
+        return self.access_token or settings.WHATSAPP_TOKEN
+
+
 class User(AbstractUser):
     class Role(models.TextChoices):
         ADMIN = "admin", "Admin"
@@ -27,6 +55,14 @@ class User(AbstractUser):
     )
     company = models.ForeignKey(
         "companies.Company", null=True, blank=True, on_delete=models.CASCADE, related_name="users"
+    )
+    whatsapp_number = models.ForeignKey(
+        WhatsAppNumber,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="users",
+        help_text="Which WhatsApp number this user's team sends/receives through (agent/TL/manager only).",
     )
     invite_token = models.CharField(max_length=64, blank=True, db_index=True)
     invite_token_expires_at = models.DateTimeField(null=True, blank=True)

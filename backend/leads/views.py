@@ -15,7 +15,7 @@ from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.parsers import FormParser, MultiPartParser
 from rest_framework.response import Response
 
-from accounts.models import User
+from accounts.models import User, WhatsAppNumber
 from accounts.permissions import IsAdmin, IsManager, IsTL
 
 from .media_utils import guess_media_extension, transcode_webm_to_ogg
@@ -32,6 +32,15 @@ def _normalize_phone(raw: str) -> str:
     """Strip everything but digits — WhatsApp's Cloud API rejects a "to" number
     with spaces, dashes, or a leading "+" ("phone number is malformed")."""
     return "".join(ch for ch in raw if ch.isdigit())
+
+
+def _resolve_sending_number(user):
+    """Which WhatsApp number a user's outbound chats go through — their own
+    assigned number, or the account-wide default for admins (who aren't tied
+    to one team's number)."""
+    if user.whatsapp_number_id:
+        return user.whatsapp_number
+    return WhatsAppNumber.objects.filter(is_default=True).first()
 
 
 class IsAdminOrTLOrOwnChat(permissions.BasePermission):
@@ -76,6 +85,8 @@ class ChatViewSet(viewsets.ModelViewSet):
             .prefetch_related("lead__tags", "messages")
             .order_by(F("last_message_at").desc(nulls_last=True))
         )
+        if user.role != "admin" and user.whatsapp_number_id:
+            qs = qs.filter(lead__whatsapp_number_id=user.whatsapp_number_id)
         if user.role == "admin":
             return qs
         if user.role == "tl":
@@ -155,6 +166,7 @@ class ChatViewSet(viewsets.ModelViewSet):
         if not phone_number:
             return None, None, Response({"detail": "phone_number is required."}, status=400)
 
+        whatsapp_number = _resolve_sending_number(request.user)
         lead_fields = {
             "name": (request.data.get("name") or "").strip(),
             "company_name": (request.data.get("company_name") or "").strip(),
@@ -162,7 +174,9 @@ class ChatViewSet(viewsets.ModelViewSet):
             "client_status": request.data.get("client_status") or Lead.ClientStatus.FIRST_TIME,
             "source": source,
         }
-        lead, created = Lead.objects.get_or_create(phone_number=phone_number, defaults=lead_fields)
+        lead, created = Lead.objects.get_or_create(
+            phone_number=phone_number, whatsapp_number=whatsapp_number, defaults=lead_fields
+        )
         if not created:
             for field, value in lead_fields.items():
                 if value and field != "source":
@@ -223,7 +237,10 @@ class ChatViewSet(viewsets.ModelViewSet):
               f"lang={settings.WHATSAPP_FIRST_CONTACT_TEMPLATE_LANGUAGE!r}", flush=True)
         try:
             result = send_whatsapp_template(
-                lead.phone_number, template_name, settings.WHATSAPP_FIRST_CONTACT_TEMPLATE_LANGUAGE
+                lead.phone_number,
+                template_name,
+                settings.WHATSAPP_FIRST_CONTACT_TEMPLATE_LANGUAGE,
+                lead.whatsapp_number,
             )
             message.wa_message_id = result.get("messages", [{}])[0].get("id", "")
             message.delivery_status = Message.DeliveryStatus.SENT
@@ -267,6 +284,8 @@ class MessageViewSet(viewsets.ModelViewSet):
     def get_queryset(self):
         user = self.request.user
         qs = Message.objects.select_related("chat", "chat__lead")
+        if user.role != "admin" and user.whatsapp_number_id:
+            qs = qs.filter(chat__lead__whatsapp_number_id=user.whatsapp_number_id)
         if user.role == "admin":
             return qs
         if user.role == "tl":
@@ -288,7 +307,9 @@ class MessageViewSet(viewsets.ModelViewSet):
             delivery_status=Message.DeliveryStatus.PENDING,
         )
         try:
-            result = send_whatsapp_text(message.chat.lead.phone_number, message.body)
+            result = send_whatsapp_text(
+                message.chat.lead.phone_number, message.body, message.chat.lead.whatsapp_number
+            )
             message.wa_message_id = result.get("messages", [{}])[0].get("id", "")
             message.delivery_status = Message.DeliveryStatus.SENT
         except requests.RequestException:
@@ -349,7 +370,9 @@ class MessageViewSet(viewsets.ModelViewSet):
             delivery_status=Message.DeliveryStatus.PENDING,
         )
         try:
-            result = send_whatsapp_media(chat.lead.phone_number, media_type, media_url, caption, filename)
+            result = send_whatsapp_media(
+                chat.lead.phone_number, media_type, media_url, caption, filename, chat.lead.whatsapp_number
+            )
             message.wa_message_id = result.get("messages", [{}])[0].get("id", "")
             message.delivery_status = Message.DeliveryStatus.SENT
         except requests.RequestException:
