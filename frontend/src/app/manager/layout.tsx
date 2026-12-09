@@ -11,6 +11,7 @@ import {
   LogOut,
   Menu,
   MessageCircle,
+  MessagesSquare,
   PanelLeftClose,
   PanelLeftOpen,
   X,
@@ -21,6 +22,7 @@ import { Logo } from "@/components/ui/Logo";
 const NAV_ITEMS = [
   { href: "/manager", label: "Dashboard", icon: LayoutDashboard },
   { href: "/manager/chats", label: "Chats", icon: MessageCircle },
+  { href: "/manager/groups", label: "Groups", icon: MessagesSquare },
   { href: "/manager/proposals", label: "Proposals", icon: ListChecks },
   { href: "/manager/proposals/new", label: "New Proposal", icon: FilePlus },
   { href: "/manager/companies", label: "Companies", icon: Building2 },

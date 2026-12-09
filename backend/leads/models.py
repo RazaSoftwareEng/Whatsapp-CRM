@@ -91,3 +91,59 @@ class Message(models.Model):
 
     def __str__(self):
         return f"{self.direction} · {self.body[:30]}"
+
+
+class WhatsAppGroup(models.Model):
+    """A WhatsApp group created from the CRM (Cloud API Groups — max 8 members,
+    joined only via invite link, no direct add). Admin/TL/Manager-created."""
+
+    class JoinApprovalMode(models.TextChoices):
+        AUTO_APPROVE = "auto_approve", "Auto approve"
+        APPROVAL_REQUIRED = "approval_required", "Approval required"
+
+    whatsapp_number = models.ForeignKey(
+        "accounts.WhatsAppNumber", on_delete=models.CASCADE, related_name="whatsapp_groups"
+    )
+    wa_group_id = models.CharField(max_length=100, unique=True, null=True, blank=True, db_index=True)
+    subject = models.CharField(max_length=128)
+    description = models.CharField(max_length=2048, blank=True)
+    invite_link = models.URLField(blank=True)
+    join_approval_mode = models.CharField(
+        max_length=20, choices=JoinApprovalMode.choices, default=JoinApprovalMode.AUTO_APPROVE
+    )
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL, related_name="created_whatsapp_groups"
+    )
+    is_active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return self.subject
+
+
+class GroupMessage(models.Model):
+    class DeliveryStatus(models.TextChoices):
+        PENDING = "pending", "Pending"
+        SENT = "sent", "Sent"
+        DELIVERED = "delivered", "Delivered"
+        READ = "read", "Read"
+        FAILED = "failed", "Failed"
+
+    group = models.ForeignKey(WhatsAppGroup, on_delete=models.CASCADE, related_name="messages")
+    sender = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL, related_name="sent_group_messages"
+    )
+    body = models.TextField(blank=True)
+    media_url = models.URLField(blank=True)
+    wa_message_id = models.CharField(max_length=100, blank=True, db_index=True)
+    delivery_status = models.CharField(max_length=12, choices=DeliveryStatus.choices, default=DeliveryStatus.PENDING)
+    sent_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["sent_at"]
+
+    def __str__(self):
+        return f"{self.group.subject} · {self.body[:30]}"

@@ -3,7 +3,17 @@
 import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { LayoutDashboard, LogOut, Menu, MessageCircle, PanelLeftClose, PanelLeftOpen, UserPlus, X } from "lucide-react";
+import {
+  LayoutDashboard,
+  LogOut,
+  Menu,
+  MessageCircle,
+  MessagesSquare,
+  PanelLeftClose,
+  PanelLeftOpen,
+  UserPlus,
+  X,
+} from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { CopyGuard } from "@/components/CopyGuard";
 import { Logo } from "@/components/ui/Logo";
@@ -12,6 +22,7 @@ import { NewChatProvider, useNewChatRequest } from "@/context/NewChatContext";
 const NAV_ITEMS = [
   { href: "/tl", label: "Dashboard", icon: LayoutDashboard },
   { href: "/tl/chats", label: "Chats", icon: MessageCircle },
+  { href: "/tl/groups", label: "Groups", icon: MessagesSquare },
 ];
 
 export default function TLLayout({ children }: { children: ReactNode }) {

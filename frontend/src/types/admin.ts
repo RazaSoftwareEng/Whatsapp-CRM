@@ -46,6 +46,33 @@ export type Message = {
 
 export type ChatDetail = ChatRow & { messages: Message[] };
 
+export type WhatsAppGroup = {
+  id: number;
+  whatsapp_number: number;
+  whatsapp_number_name: string;
+  wa_group_id: string | null;
+  subject: string;
+  description: string;
+  invite_link: string;
+  join_approval_mode: "auto_approve" | "approval_required";
+  created_by: number | null;
+  created_by_username: string | null;
+  is_active: boolean;
+  created_at: string;
+};
+
+export type GroupMessage = {
+  id: number;
+  group: number;
+  sender: number | null;
+  sender_username: string | null;
+  body: string;
+  media_url: string;
+  wa_message_id: string;
+  delivery_status: string;
+  sent_at: string;
+};
+
 export type Violation = {
   id: number;
   user: number;

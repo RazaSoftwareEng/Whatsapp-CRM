@@ -1,6 +1,6 @@
 from rest_framework import serializers
 
-from .models import Chat, Lead, Message, Tag
+from .models import Chat, GroupMessage, Lead, Message, Tag, WhatsAppGroup
 
 
 class TagSerializer(serializers.ModelSerializer):
@@ -87,3 +87,53 @@ class ChatDetailSerializer(ChatSerializer):
 
     class Meta(ChatSerializer.Meta):
         fields = ChatSerializer.Meta.fields + ["messages"]
+
+
+class WhatsAppGroupSerializer(serializers.ModelSerializer):
+    whatsapp_number_name = serializers.CharField(source="whatsapp_number.name", read_only=True)
+    created_by_username = serializers.CharField(source="created_by.username", read_only=True, default=None)
+
+    class Meta:
+        model = WhatsAppGroup
+        fields = [
+            "id",
+            "whatsapp_number",
+            "whatsapp_number_name",
+            "wa_group_id",
+            "subject",
+            "description",
+            "invite_link",
+            "join_approval_mode",
+            "created_by",
+            "created_by_username",
+            "is_active",
+            "created_at",
+        ]
+        read_only_fields = [
+            "id",
+            "whatsapp_number",
+            "wa_group_id",
+            "invite_link",
+            "created_by",
+            "is_active",
+            "created_at",
+        ]
+
+
+class GroupMessageSerializer(serializers.ModelSerializer):
+    sender_username = serializers.CharField(source="sender.username", read_only=True, default=None)
+
+    class Meta:
+        model = GroupMessage
+        fields = [
+            "id",
+            "group",
+            "sender",
+            "sender_username",
+            "body",
+            "media_url",
+            "wa_message_id",
+            "delivery_status",
+            "sent_at",
+        ]
+        read_only_fields = ["id", "sender", "wa_message_id", "delivery_status", "sent_at"]

@@ -18,9 +18,20 @@ from rest_framework.response import Response
 from accounts.models import User, WhatsAppNumber
 from accounts.permissions import IsAdmin, IsManager, IsTL
 
+from .group_services import create_group, delete_group, find_new_group_id, get_invite_link, reset_invite_link
+from .group_services import send_group_media as send_whatsapp_group_media
+from .group_services import send_group_text as send_whatsapp_group_text
 from .media_utils import guess_media_extension, transcode_webm_to_ogg
-from .models import Chat, Lead, Message, Tag
-from .serializers import ChatDetailSerializer, ChatSerializer, LeadSerializer, MessageSerializer, TagSerializer
+from .models import Chat, GroupMessage, Lead, Message, Tag, WhatsAppGroup
+from .serializers import (
+    ChatDetailSerializer,
+    ChatSerializer,
+    GroupMessageSerializer,
+    LeadSerializer,
+    MessageSerializer,
+    TagSerializer,
+    WhatsAppGroupSerializer,
+)
 from .services import send_whatsapp_media, send_whatsapp_template, send_whatsapp_text
 
 MAX_ATTACHMENT_BYTES = 100 * 1024 * 1024  # Meta's own document cap; images/video are capped lower on their side too
@@ -32,6 +43,42 @@ def _normalize_phone(raw: str) -> str:
     """Strip everything but digits — WhatsApp's Cloud API rejects a "to" number
     with spaces, dashes, or a leading "+" ("phone number is malformed")."""
     return "".join(ch for ch in raw if ch.isdigit())
+
+
+def _store_outbound_attachment(request, upload) -> tuple[str, str, str]:
+    """Validate, transcode (voice notes), and re-host an outbound attachment
+    under our own /media/ URL. Returns (media_url, media_type, filename); raises
+    ValidationError on failure."""
+    if upload.size > MAX_ATTACHMENT_BYTES:
+        raise ValidationError({"detail": "File is too large (100MB max)."})
+
+    content_type = upload.content_type or mimetypes.guess_type(upload.name)[0] or ""
+    file_bytes = upload.read()
+    filename = upload.name
+
+    # Browser voice-note recordings arrive as audio/webm — WhatsApp's Cloud API
+    # doesn't accept that container, only Opus-in-Ogg, so remux it first.
+    if content_type in ("audio/webm", "video/webm") or filename.lower().endswith(".webm"):
+        try:
+            file_bytes = transcode_webm_to_ogg(file_bytes)
+        except (subprocess.CalledProcessError, subprocess.TimeoutExpired, FileNotFoundError):
+            raise ValidationError({"detail": "Could not process this voice note."})
+        content_type = "audio/ogg"
+        filename = "voice-note.ogg"
+
+    if content_type.startswith("image/"):
+        media_type = "image"
+    elif content_type.startswith("video/"):
+        media_type = "video"
+    elif content_type.startswith("audio/"):
+        media_type = "audio"
+    else:
+        media_type = "document"
+
+    ext = guess_media_extension(content_type)
+    saved_path = default_storage.save(f"whatsapp/{uuid.uuid4().hex}{ext}", ContentFile(file_bytes))
+    media_url = request.build_absolute_uri(default_storage.url(saved_path))
+    return media_url, media_type, filename
 
 
 def _resolve_sending_number(user):
@@ -331,35 +378,7 @@ class MessageViewSet(viewsets.ModelViewSet):
         upload = request.FILES.get("file")
         if not upload:
             return Response({"detail": "file is required."}, status=400)
-        if upload.size > MAX_ATTACHMENT_BYTES:
-            return Response({"detail": "File is too large (100MB max)."}, status=400)
-
-        content_type = upload.content_type or mimetypes.guess_type(upload.name)[0] or ""
-        file_bytes = upload.read()
-        filename = upload.name
-
-        # Browser voice-note recordings arrive as audio/webm — WhatsApp's Cloud API
-        # doesn't accept that container, only Opus-in-Ogg, so remux it first.
-        if content_type in ("audio/webm", "video/webm") or filename.lower().endswith(".webm"):
-            try:
-                file_bytes = transcode_webm_to_ogg(file_bytes)
-            except (subprocess.CalledProcessError, subprocess.TimeoutExpired, FileNotFoundError):
-                return Response({"detail": "Could not process this voice note."}, status=400)
-            content_type = "audio/ogg"
-            filename = "voice-note.ogg"
-
-        if content_type.startswith("image/"):
-            media_type = "image"
-        elif content_type.startswith("video/"):
-            media_type = "video"
-        elif content_type.startswith("audio/"):
-            media_type = "audio"
-        else:
-            media_type = "document"
-
-        ext = guess_media_extension(content_type)
-        saved_path = default_storage.save(f"whatsapp/{uuid.uuid4().hex}{ext}", ContentFile(file_bytes))
-        media_url = request.build_absolute_uri(default_storage.url(saved_path))
+        media_url, media_type, filename = _store_outbound_attachment(request, upload)
         caption = (request.data.get("caption") or "").strip()
 
         message = Message.objects.create(
@@ -382,3 +401,138 @@ class MessageViewSet(viewsets.ModelViewSet):
         chat.last_message_at = timezone.now()
         chat.save(update_fields=["last_message_at"])
         return Response(MessageSerializer(message).data, status=201)
+
+
+class WhatsAppGroupViewSet(viewsets.ModelViewSet):
+    """Cloud API WhatsApp Groups (max 8 members, invite-link-only joining — see
+    group_services.py). Admin/TL/Manager can create; everyone scoped to their own
+    WhatsApp number sees and uses them, same as Chats."""
+
+    serializer_class = WhatsAppGroupSerializer
+    permission_classes = [permissions.IsAuthenticated]
+    http_method_names = ["get", "post", "delete"]
+
+    def get_permissions(self):
+        if self.action == "create":
+            return [permissions.IsAuthenticated(), (IsAdmin | IsTL | IsManager)()]
+        return [permissions.IsAuthenticated()]
+
+    def get_queryset(self):
+        user = self.request.user
+        qs = WhatsAppGroup.objects.filter(is_active=True).select_related("whatsapp_number", "created_by")
+        if user.role != "admin" and user.whatsapp_number_id:
+            qs = qs.filter(whatsapp_number_id=user.whatsapp_number_id)
+        return qs
+
+    def perform_create(self, serializer):
+        whatsapp_number = _resolve_sending_number(self.request.user)
+        if whatsapp_number is None:
+            raise ValidationError({"detail": "No WhatsApp number is configured for your account."})
+
+        subject = serializer.validated_data["subject"]
+        description = serializer.validated_data.get("description", "")
+        join_approval_mode = (
+            serializer.validated_data.get("join_approval_mode") or WhatsAppGroup.JoinApprovalMode.AUTO_APPROVE
+        )
+
+        known_ids = set(
+            WhatsAppGroup.objects.filter(whatsapp_number=whatsapp_number)
+            .exclude(wa_group_id__isnull=True)
+            .values_list("wa_group_id", flat=True)
+        )
+        try:
+            result = create_group(whatsapp_number, subject, description, join_approval_mode)
+        except requests.RequestException as exc:
+            body = exc.response.text if exc.response is not None else str(exc)
+            raise ValidationError({"detail": f"Could not create the group on WhatsApp: {body}"})
+
+        group_id = result.get("id") or result.get("group_id")
+        if not group_id:
+            group_id = find_new_group_id(whatsapp_number, subject, known_ids)
+        if not group_id:
+            raise ValidationError(
+                {"detail": "The group was created on WhatsApp, but its ID couldn't be confirmed yet. "
+                 "Refresh the groups list in a few seconds."}
+            )
+
+        invite_link = ""
+        try:
+            invite_link = get_invite_link(whatsapp_number, group_id)
+        except requests.RequestException:
+            pass
+
+        serializer.save(
+            whatsapp_number=whatsapp_number,
+            wa_group_id=group_id,
+            invite_link=invite_link,
+            join_approval_mode=join_approval_mode,
+            created_by=self.request.user,
+        )
+
+    def perform_destroy(self, instance):
+        try:
+            delete_group(instance.whatsapp_number, instance.wa_group_id)
+        except requests.RequestException:
+            pass
+        instance.is_active = False
+        instance.save(update_fields=["is_active"])
+
+    @action(detail=True, methods=["post"], url_path="reset-invite-link")
+    def reset_invite(self, request, pk=None):
+        group = self.get_object()
+        try:
+            invite_link = reset_invite_link(group.whatsapp_number, group.wa_group_id)
+        except requests.RequestException as exc:
+            body = exc.response.text if exc.response is not None else str(exc)
+            return Response({"detail": f"Could not reset the invite link: {body}"}, status=400)
+        group.invite_link = invite_link
+        group.save(update_fields=["invite_link"])
+        return Response(WhatsAppGroupSerializer(group).data)
+
+    @action(detail=True, methods=["get"])
+    def messages(self, request, pk=None):
+        group = self.get_object()
+        return Response(GroupMessageSerializer(group.messages.all(), many=True).data)
+
+    @action(detail=True, methods=["post"], url_path="send-message")
+    def send_message(self, request, pk=None):
+        group = self.get_object()
+        body = (request.data.get("body") or "").strip()
+        if not body:
+            return Response({"detail": "body is required."}, status=400)
+        message = GroupMessage.objects.create(
+            group=group, sender=request.user, body=body, delivery_status=GroupMessage.DeliveryStatus.PENDING
+        )
+        try:
+            result = send_whatsapp_group_text(group.whatsapp_number, group.wa_group_id, body)
+            message.wa_message_id = result.get("messages", [{}])[0].get("id", "")
+            message.delivery_status = GroupMessage.DeliveryStatus.SENT
+        except requests.RequestException:
+            message.delivery_status = GroupMessage.DeliveryStatus.FAILED
+        message.save(update_fields=["wa_message_id", "delivery_status"])
+        return Response(GroupMessageSerializer(message).data, status=201)
+
+    @action(detail=True, methods=["post"], url_path="send-media", parser_classes=[MultiPartParser, FormParser])
+    def send_media(self, request, pk=None):
+        group = self.get_object()
+        upload = request.FILES.get("file")
+        if not upload:
+            return Response({"detail": "file is required."}, status=400)
+        media_url, media_type, filename = _store_outbound_attachment(request, upload)
+        caption = (request.data.get("caption") or "").strip()
+
+        message = GroupMessage.objects.create(
+            group=group,
+            sender=request.user,
+            body=caption,
+            media_url=media_url,
+            delivery_status=GroupMessage.DeliveryStatus.PENDING,
+        )
+        try:
+            result = send_whatsapp_group_media(group.whatsapp_number, group.wa_group_id, media_type, media_url, caption, filename)
+            message.wa_message_id = result.get("messages", [{}])[0].get("id", "")
+            message.delivery_status = GroupMessage.DeliveryStatus.SENT
+        except requests.RequestException:
+            message.delivery_status = GroupMessage.DeliveryStatus.FAILED
+        message.save(update_fields=["wa_message_id", "delivery_status"])
+        return Response(GroupMessageSerializer(message).data, status=201)
