@@ -10,6 +10,7 @@ import { NewContactForm } from "@/components/NewContactForm";
 import { MessageContent } from "@/components/ui/MessageContent";
 import { JumpToLatestButton } from "@/components/ui/JumpToLatestButton";
 import { ChatListItem } from "@/components/ui/ChatListItem";
+import { ChatListSkeleton } from "@/components/ui/ChatListSkeleton";
 import { DateDivider } from "@/components/ui/DateDivider";
 import { ChatHeaderTags } from "@/components/ui/ChatHeaderTags";
 import { ChatComposerInput } from "@/components/ui/ChatComposerInput";
@@ -24,6 +25,7 @@ const TEMPLATE_PREVIEW =
 
 export default function ManagerChatsPage() {
   const [chats, setChats] = useState<ChatRow[]>([]);
+  const [chatsLoading, setChatsLoading] = useState(true);
   const [activeId, setActiveId] = useState<number | null>(null);
   const [activeChat, setActiveChat] = useState<ChatDetail | null>(null);
   const [draft, setDraft] = useState("");
@@ -35,10 +37,13 @@ export default function ManagerChatsPage() {
   );
 
   const loadChats = useCallback(() => {
-    api.get<ChatRow[]>("/chats/").then((res) => {
-      setChats(res.data);
-      setActiveId((current) => current ?? res.data[0]?.id ?? null);
-    });
+    api
+      .get<ChatRow[]>("/chats/")
+      .then((res) => {
+        setChats(res.data);
+        setActiveId((current) => current ?? res.data[0]?.id ?? null);
+      })
+      .finally(() => setChatsLoading(false));
   }, []);
 
   const loadActive = useCallback((id: number) => {
@@ -130,12 +135,14 @@ export default function ManagerChatsPage() {
           />
 
           <div className="flex-1 overflow-y-auto">
-            {filteredChats.length === 0 && (
+            {chatsLoading ? (
+              <ChatListSkeleton />
+            ) : filteredChats.length === 0 ? (
               <p className="px-4 py-8 text-center text-sm" style={{ color: "var(--text-faint)" }}>
                 {chats.length === 0 ? "No chats yet — start one above." : "No chats match your search."}
               </p>
-            )}
-            {filteredChats.map((chat) => (
+            ) : null}
+            {!chatsLoading && filteredChats.map((chat) => (
               <ChatListItem
                 key={chat.id}
                 chat={chat}
